@@ -548,7 +548,7 @@ async def get_financials(
 
     Example return:
         {"concept": "us-gaap:Revenues", "unit": "USD",
-         "observations": [{"period": "2024-Q4", "end_date": "2024-09-28",
+         "observations": [{"period": "2024-06-30 to 2024-09-28", "end_date": "2024-09-28",
          "value": 94930000000, "form": "10-K"}]}
     """
     cik, _tk, _name = await _resolve_to_cik(ticker)
