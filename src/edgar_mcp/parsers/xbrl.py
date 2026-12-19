@@ -37,23 +37,10 @@ def resolve_concept(
 
 
 def _period_label(obs: dict[str, Any]) -> str:
-    """Generate a human-readable period label like '2024-Q4' or 'FY2024'."""
-    frame: str = obs.get("frame", "")
-    if frame:
-        if "Q" in frame:
-            year = frame.replace("CY", "").split("Q")[0]
-            quarter = frame.split("Q")[1].rstrip("I")
-            return f"{year}-Q{quarter}"
-        return f"FY{frame.replace('CY', '')}"
-
-    fy: int | None = obs.get("fy")
-    fp: str = obs.get("fp", "")
-    if fy and fp:
-        if fp == "FY":
-            return f"FY{fy}"
-        return f"{fy}-{fp}"
-
-    return obs.get("end", "")
+    """Filing fy/fp can describe a later filing that repeats a prior period."""
+    start = obs.get("start")
+    end = obs["end"]
+    return f"{start} to {end}" if start else f"As of {end}"
 
 
 def extract_timeseries(
@@ -70,19 +57,19 @@ def extract_timeseries(
     unit_name = next(iter(all_units))
     raw_obs: list[dict[str, Any]] = all_units[unit_name]
 
-    seen_periods: dict[str, dict[str, Any]] = {}
+    seen_periods: dict[tuple[str, str], dict[str, Any]] = {}
     for obs in raw_obs:
         end_str: str = obs.get("end", "")
         if not end_str:
             continue
-        period = _period_label(obs)
+        period = (obs.get("start") or "", end_str)
         existing = seen_periods.get(period)
         if existing is None or obs.get("filed", "") > existing.get("filed", ""):
             seen_periods[period] = obs
 
     sorted_obs = sorted(
         seen_periods.values(),
-        key=lambda o: o.get("end", ""),
+        key=lambda o: (o["end"], o.get("start") or ""),
         reverse=True,
     )[:periods]
 
